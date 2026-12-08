@@ -1,0 +1,49 @@
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "ТАНЫ_API_KEY",
+    authDomain: "gazarzvi9angi-71a8d.firebaseapp.com",
+    databaseURL: "https://gazarzvi9angi-71a8d-default-rtdb.firebaseio.com",
+    projectId: "gazarzvi9angi-71a8d",
+    storageBucket: "gazarzvi9angi-71a8d.appspot.com",
+    messagingSenderId: "535261033098",
+    appId: "ТАНЫ_APP_ID"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const rankRef = ref(db, "geography9_rank");
+
+  // 1. Тоглоом дуусахад сурагчийн оноог хадгалах функц
+  window.saveStudentScore = async function ({ className, studentName, score, totalQuestions = 32, secondsUsed = 0 }) {
+    if (!studentName || !studentName.trim()) return;
+    await push(rankRef, {
+      className: className || "9A",
+      studentName: studentName.trim(),
+      score: Number(score) || 0,
+      totalQuestions,
+      secondsUsed: Number(secondsUsed) || 0,
+      createdAt: Date.now()
+    });
+  };
+
+  // 2. Бүх хүүхдийн эрэмбийг уншиж жагсаалт болгох функц
+  window.subscribeLeaderboard = function (renderFn) {
+    onValue(rankRef, (snapshot) => {
+      const list = [];
+      snapshot.forEach((child) => {
+        list.push({ id: child.key, ...child.val() });
+      });
+
+      // Оноо ихээс бага руу; оноо тэнцвэл хугацаа багаар эрэмбэлнэ
+      list.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.secondsUsed - b.secondsUsed;
+      });
+
+      renderFn(list);
+    });
+  };
+</script>
